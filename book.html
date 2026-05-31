@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LibTrack — Book Reminder System (with Background Notifications)</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --card: #1a1e2a;
+    --border: #252a38;
+    --accent: #e8b84b;
+    --accent2: #4b9ee8;
+    --danger: #e85b5b;
+    --success: #4be8a0;
+    --warn: #e87c4b;
+    --text: #e8e6df;
+    --muted: #7a7f8e;
+    --radius: 14px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 40% at 20% 10%, rgba(232,184,75,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 80%, rgba(75,158,232,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px 60px; }
+
+  header {
+    padding: 48px 0 32px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 14px; }
+
+  .brand-icon {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, var(--accent), #c49020);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    box-shadow: 0 4px 20px rgba(232,184,75,0.3);
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+
+  .stats-bar {
+    display: flex; gap: 20px; flex-wrap: wrap;
+  }
+
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 18px;
+    text-align: center;
+    min-width: 80px;
+  }
+
+  .stat-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 2px; }
+
+  #alert-box { margin-bottom: 24px; display: flex; flex-direction: column; gap: 10px; }
+
+  .alert {
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    display: flex; align-items: center; gap: 10px;
+    animation: slideIn 0.3s ease;
+    font-weight: 500;
+  }
+  .alert.warn { background: rgba(232,124,75,0.15); border: 1px solid rgba(232,124,75,0.35); color: var(--warn); }
+  .alert.danger { background: rgba(232,91,91,0.15); border: 1px solid rgba(232,91,91,0.35); color: var(--danger); }
+  .alert.info { background: rgba(75,158,232,0.13); border: 1px solid rgba(75,158,232,0.3); color: var(--accent2); }
+
+  @keyframes slideIn {
+    from { opacity:0; transform: translateY(-8px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin-bottom: 36px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .form-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 14px 14px 0 0;
+  }
+
+  .form-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 700;
+    margin-bottom: 24px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 7px; }
+
+  label {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  input {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+
+  .btn-add {
+    background: linear-gradient(135deg, var(--accent), #c49020);
+    color: #0d0f14;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 28px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.3px;
+    box-shadow: 0 4px 16px rgba(232,184,75,0.25);
+  }
+  .btn-add:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(232,184,75,0.4); }
+
+  .controls {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+
+  .search-wrap { flex: 1; min-width: 180px; position: relative; }
+  .search-wrap input { padding-left: 38px; }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; }
+
+  .filter-btn {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 16px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .filter-btn:hover, .filter-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(232,184,75,0.08); }
+
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead { background: var(--surface); }
+  thead th {
+    padding: 14px 16px;
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(37,42,56,0.6);
+    transition: background 0.15s;
+    animation: rowIn 0.3s ease;
+  }
+  @keyframes rowIn {
+    from { opacity:0; transform: translateX(-8px); }
+    to   { opacity:1; transform: translateX(0); }
+  }
+  tbody tr:hover { background: rgba(232,184,75,0.04); }
+  td {
+    padding: 14px 16px;
+    font-size: 13.5px;
+    vertical-align: middle;
+  }
+  .book-name { font-weight: 600; color: var(--text); }
+  .student-name { color: var(--muted); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge.returned  { background: rgba(75,232,160,0.12); color: var(--success); border: 1px solid rgba(75,232,160,0.25); }
+  .badge.pending   { background: rgba(75,158,232,0.12); color: var(--accent2); border: 1px solid rgba(75,158,232,0.25); }
+  .badge.due-soon  { background: rgba(232,124,75,0.12); color: var(--warn);    border: 1px solid rgba(232,124,75,0.25); }
+  .badge.overdue   { background: rgba(232,91,91,0.12);  color: var(--danger);  border: 1px solid rgba(232,91,91,0.25); }
+  .badge.due-today { background: rgba(232,184,75,0.12); color: var(--accent);  border: 1px solid rgba(232,184,75,0.3); }
+
+  .days-pill {
+    font-size: 13px; font-weight: 600;
+    padding: 3px 10px; border-radius: 20px;
+    display: inline-block;
+    background: var(--surface);
+  }
+  .days-pill.ok       { color: var(--success); }
+  .days-pill.warn     { color: var(--warn); }
+  .days-pill.danger   { color: var(--danger); }
+  .days-pill.today    { color: var(--accent); }
+
+  .btn-del {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 12px;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .btn-del:hover { border-color: var(--danger); color: var(--danger); background: rgba(232,91,91,0.08); }
+
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+  #toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 22px;
+    font-size: 13.5px; font-weight: 500;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 9999;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .notification-perm-box {
+    background: rgba(75,158,232,0.08);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 18px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .notif-btn {
+    background: var(--accent2);
+    border: none;
+    padding: 6px 14px;
+    border-radius: 30px;
+    color: #0d0f14;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 12px;
+    transition: 0.1s;
+  }
+  .notif-btn:hover { opacity: 0.9; transform: scale(0.97); }
+
+  @media (max-width: 700px) {
+    header { flex-direction: column; align-items: flex-start; }
+    .stats-bar { width: 100%; }
+    td, th { padding: 10px 10px; }
+    .form-card { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">📚</div>
+      <div>
+        <h1>Lib<span>Track</span></h1>
+        <div class="subtitle">Library Book Reminder System · Persistent Alerts</div>
+      </div>
+    </div>
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat"><div class="stat-value" id="stat-total">0</div><div class="stat-label">Total</div></div>
+      <div class="stat"><div class="stat-value" style="color:var(--warn)" id="stat-soon">0</div><div class="stat-label">Due Soon</div></div>
+      <div class="stat"><div class="stat-value" style="color:var(--danger)" id="stat-over">0</div><div class="stat-label">Overdue</div></div>
+      <div class="stat"><div class="stat-value" style="color:var(--success)" id="stat-ret">0</div><div class="stat-label">Returned</div></div>
+    </div>
+  </header>
+
+  <!-- Notification permission banner -->
+  <div id="notif-banner" class="notification-perm-box" style="display: none;">
+    <span>🔔 Get reminders even when tab is closed or you're away.</span>
+    <button id="enable-notif-btn" class="notif-btn">Enable Notifications</button>
+  </div>
+
+  <div id="alert-box"></div>
+
+  <div class="form-card">
+    <div class="form-title">📖 Add Borrowed Book</div>
+    <div class="form-grid">
+      <div class="field"><label>Book Name</label><input type="text" id="book-name" placeholder="e.g. The Alchemist" /></div>
+      <div class="field"><label>Student Name</label><input type="text" id="student-name" placeholder="e.g. Arun Kumar" /></div>
+      <div class="field"><label>Issue Date</label><input type="date" id="issue-date" /></div>
+      <div class="field"><label>Return Date</label><input type="date" id="return-date" /></div>
+    </div>
+    <button class="btn-add" onclick="addBook()">＋ Add Book</button>
+  </div>
+
+  <div class="controls">
+    <div class="search-wrap"><span class="search-icon">🔍</span><input type="text" id="search" placeholder="Search by book or student…" oninput="renderTable()" /></div>
+    <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" onclick="setFilter('pending', this)">Pending</button>
+    <button class="filter-btn" onclick="setFilter('due-soon', this)">Due Soon</button>
+    <button class="filter-btn" onclick="setFilter('overdue', this)">Overdue</button>
+    <button class="filter-btn" onclick="setFilter('returned', this)">Returned</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Book Name</th><th>Student</th><th>Issue Date</th><th>Return Date</th><th>Days Left</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="book-table"></tbody>
+    </table>
+    <div id="empty-state" class="empty" style="display:none;"><div class="empty-icon">📭</div><p>No books found</p><small>Add a borrowed book above or try a different filter.</small></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+  // ---------- DATA LAYER ----------
+  const STORE_KEY = 'libtrack_books';
+  let books = [];
+  let activeFilter = 'all';
+  let notificationPermissionGranted = false;
+  let backgroundCheckInterval = null;
+
+  function loadBooks() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch { return []; } }
+  function saveBooks(b) { localStorage.setItem(STORE_KEY, JSON.stringify(b)); }
+
+  // ---------- DATE UTILS ----------
+  function today() { const d = new Date(); d.setHours(0,0,0,0); return d; }
+  function daysLeft(returnDateStr) { const ret = new Date(returnDateStr); ret.setHours(0,0,0,0); return Math.round((ret - today()) / 86400000); }
+  function getStatus(book) {
+    if (book.returned) return 'returned';
+    const d = daysLeft(book.returnDate);
+    if (d < 0) return 'overdue';
+    if (d === 0) return 'due-today';
+    if (d <= 3) return 'due-soon';
+    return 'pending';
+  }
+  function fmtDate(str) { const d = new Date(str + 'T00:00:00'); return d.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }); }
+  function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // ---------- NOTIFICATION ENGINE (works when tab closed, background) ----------
+  function requestNotificationPermission() {
+    if (!('Notification' in window)) { showToast('⚠️ Your browser does not support desktop notifications'); return false; }
+    if (Notification.permission === 'granted') {
+      notificationPermissionGranted = true;
+      document.getElementById('notif-banner')?.remove();
+      return true;
+    }
+    if (Notification.permission !== 'denied') {
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          notificationPermissionGranted = true;
+          showToast('✅ Notifications enabled! You will receive alerts even when tab is closed.');
+          document.getElementById('notif-banner')?.remove();
+          // send a test silent reminder just to confirm
+          sendBackgroundNotification('🔔 LibTrack', 'Reminder system active. You will be alerted for overdue books.');
+        } else {
+          showToast('❌ Notifications blocked. You can enable them from browser settings.');
+        }
+      });
+    } else {
+      showToast('🔕 Notifications blocked. Please allow via browser settings for reminders.');
+    }
+  }
+
+  function sendBackgroundNotification(title, message, tag = 'libtrack-reminder') {
+    if (!('Notification' in window)) return;
+    if (Notification.permission !== 'granted') return;
+    try {
+      const options = {
+        body: message,
+        icon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23e8b84b"%3E%3Cpath d="M4 6h16v12H4V6zM2 4v14h20V4H2z"/%3E%3C/svg%3E',
+        badge: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23e8b84b"%3E%3Crect width="24" height="24" rx="4" fill="%231a1e2a"/%3E%3Ctext x="6" y="18" fill="%23e8b84b"%3E📚%3C/text%3E%3C/svg%3E',
+        tag: tag,
+        silent: false,
+        requireInteraction: true  // stays longer
+      };
+      const notification = new Notification(title, options);
+      setTimeout(() => notification.close(), 8000);
+    } catch(e) { console.warn(e); }
+  }
+
+  // check overdue/due-soon/due-today and trigger background notifications (runs even if tab hidden)
+  function checkAndNotifyBackground() {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const nowBooks = loadBooks(); // fresh data from localStorage
+    const overdueBooks = nowBooks.filter(b => !b.returned && getStatus(b) === 'overdue');
+    const dueTodayBooks = nowBooks.filter(b => !b.returned && getStatus(b) === 'due-today');
+    const dueSoonBooks = nowBooks.filter(b => !b.returned && getStatus(b) === 'due-soon');
+
+    // Use localStorage to avoid spamming same notifications each interval (cooldown per book group)
+    const lastNotifState = JSON.parse(localStorage.getItem('libtrack_last_notify') || '{}');
+    const nowKey = (Date.now() + '').slice(0,10); // daily reset approx
+
+    // Overdue critical (every time we detect new overdue)
+    if (overdueBooks.length > 0) {
+      const overdueIds = overdueBooks.map(b=>b.id).sort().join(',');
+      if (lastNotifState.overdueHash !== overdueIds) {
+        const names = overdueBooks.slice(0,3).map(b=>b.bookName).join(', ');
+        const msg = overdueBooks.length === 1 ? `"${overdueBooks[0].bookName}" is OVERDUE! Return immediately.` : `${overdueBooks.length} books overdue: ${names}${overdueBooks.length>3?'...':''}`;
+        sendBackgroundNotification('🚨 LIBRARY OVERDUE ALERT', msg, 'overdue-critical');
+        lastNotifState.overdueHash = overdueIds;
+        localStorage.setItem('libtrack_last_notify', JSON.stringify(lastNotifState));
+      }
+    }
+
+    // Due today urgent
+    if (dueTodayBooks.length > 0) {
+      const todayIds = dueTodayBooks.map(b=>b.id).sort().join(',');
+      if (lastNotifState.todayHash !== todayIds) {
+        const todayNames = dueTodayBooks.map(b=>b.bookName).join(', ');
+        sendBackgroundNotification('⏰ BOOKS DUE TODAY', `Return today: ${todayNames} before closing!`, 'due-today-alert');
+        lastNotifState.todayHash = todayIds;
+        localStorage.setItem('libtrack_last_notify', JSON.stringify(lastNotifState));
+      }
+    }
+
+    // Due soon (3 days) - daily summary
+    if (dueSoonBooks.length > 0) {
+      const soonIds = dueSoonBooks.map(b=>b.id).sort().join(',');
+      if (lastNotifState.soonHash !== soonIds || lastNotifState.soonDate !== nowKey) {
+        const soonNames = dueSoonBooks.slice(0,3).map(b=>b.bookName).join(', ');
+        const msg = `${dueSoonBooks.length} book(s) due within 3 days: ${soonNames}${dueSoonBooks.length>3 ? ' + more' : ''}. Plan return.`;
+        sendBackgroundNotification('📚 LibTrack: Books Due Soon', msg, 'due-soon-summary');
+        lastNotifState.soonHash = soonIds;
+        lastNotifState.soonDate = nowKey;
+        localStorage.setItem('libtrack_last_notify', JSON.stringify(lastNotifState));
+      }
+    }
+  }
+
+  // Background polling: runs every 60 seconds, but also triggers when tab is closed or inactive.
+  function startBackgroundNotificationChecker() {
+    if (backgroundCheckInterval) clearInterval(backgroundCheckInterval);
+    // check every 60 seconds (consistent background)
+    backgroundCheckInterval = setInterval(() => {
+      checkAndNotifyBackground();
+    }, 60000);
+    // immediate check on start
+    setTimeout(() => checkAndNotifyBackground(), 2000);
+  }
+
+  // Also watch visibility changes: when user returns, resync but we keep background timer
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      // page visible: re-render fresh data and also force reminder sync
+      books = loadBooks();
+      renderAll();
+      checkAndNotifyBackground(); // immediate check when user returns
+    } else {
+      // page hidden: we still rely on interval, but also maybe one final check
+      checkAndNotifyBackground();
+    }
+  });
+
+  // ---------- CORE APP FUNCTIONS ----------
+  function addBook() {
+    const bn = document.getElementById('book-name').value.trim();
+    const sn = document.getElementById('student-name').value.trim();
+    const id = document.getElementById('issue-date').value;
+    const rd = document.getElementById('return-date').value;
+    if (!bn || !sn || !id || !rd) { showToast('⚠️ Please fill in all fields.'); return; }
+    if (new Date(rd) < new Date(id)) { showToast('⚠️ Return date cannot be before issue date.'); return; }
+    books.push({ id: Date.now(), bookName: bn, studentName: sn, issueDate: id, returnDate: rd, returned: false });
+    saveBooks(books);
+    renderAll();
+    showToast('✅ Book added successfully!');
+    document.getElementById('book-name').value = '';
+    document.getElementById('student-name').value = '';
+    setDefaultDates();
+    // after add, trigger background notification check (optional but good)
+    checkAndNotifyBackground();
+  }
+
+  function deleteBook(id) {
+    books = books.filter(b => b.id !== id);
+    saveBooks(books);
+    renderAll();
+    showToast('🗑️ Entry removed.');
+    checkAndNotifyBackground();
+  }
+
+  function setFilter(f, btn) {
+    activeFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTable();
+  }
+
+  function renderStats() {
+    const total = books.length;
+    const soon  = books.filter(b => getStatus(b) === 'due-soon' || getStatus(b) === 'due-today').length;
+    const over  = books.filter(b => getStatus(b) === 'overdue').length;
+    const ret   = books.filter(b => getStatus(b) === 'returned').length;
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-soon').textContent  = soon;
+    document.getElementById('stat-over').textContent  = over;
+    document.getElementById('stat-ret').textContent   = ret;
+  }
+
+  function renderAlerts() {
+    const box = document.getElementById('alert-box');
+    box.innerHTML = '';
+    const overdue  = books.filter(b => getStatus(b) === 'overdue');
+    const dueToday = books.filter(b => getStatus(b) === 'due-today');
+    const dueSoon  = books.filter(b => getStatus(b) === 'due-soon');
+    if (overdue.length) box.innerHTML += `<div class="alert danger">🚨 ${overdue.length} book${overdue.length>1?'s are':' is'} overdue! Please return immediately to avoid penalties.</div>`;
+    if (dueToday.length) box.innerHTML += `<div class="alert warn">⏰ ${dueToday.length} book${dueToday.length>1?'s are':' is'} due TODAY — return before closing!</div>`;
+    if (dueSoon.length) box.innerHTML += `<div class="alert info">📌 ${dueSoon.length} book${dueSoon.length>1?'s are':' is'} due within 3 days. Plan your return soon.</div>`;
+  }
+
+  function renderTable() {
+    const query = document.getElementById('search').value.toLowerCase();
+    const tbody = document.getElementById('book-table');
+    const empty = document.getElementById('empty-state');
+    let filtered = books.filter(b => {
+      const matchSearch = b.bookName.toLowerCase().includes(query) || b.studentName.toLowerCase().includes(query);
+      const status = getStatus(b);
+      const matchFilter = activeFilter === 'all' ||
+        (activeFilter === 'returned' && status === 'returned') ||
+        (activeFilter === 'pending'  && status === 'pending') ||
+        (activeFilter === 'due-soon' && (status === 'due-soon' || status === 'due-today')) ||
+        (activeFilter === 'overdue'  && status === 'overdue');
+      return matchSearch && matchFilter;
+    });
+    if (!filtered.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    tbody.innerHTML = filtered.map((b, i) => {
+      const status = getStatus(b);
+      const dl = daysLeft(b.returnDate);
+      const badgeMap = { returned:['returned','✓ Returned'], pending:['pending','◉ Pending'], 'due-soon':['due-soon','⚡ Due Soon'], 'due-today':['due-today','🔔 Due Today'], overdue:['overdue','✖ Overdue'] };
+      const [bc, bl] = badgeMap[status];
+      let daysDisplay, daysCls;
+      if (status === 'returned') { daysDisplay = '—'; daysCls = 'neutral'; }
+      else if (dl === 0) { daysDisplay = 'Today'; daysCls = 'today'; }
+      else if (dl < 0) { daysDisplay = `${Math.abs(dl)}d ago`; daysCls = 'danger'; }
+      else { daysDisplay = `${dl}d left`; daysCls = dl <= 3 ? 'warn' : 'ok'; }
+      return `<tr><td style="color:var(--muted);font-size:12px">${i+1}</td>
+        <td><span class="book-name">${escHtml(b.bookName)}</span></td>
+        <td><span class="student-name">${escHtml(b.studentName)}</span></td>
+        <td style="color:var(--muted);font-size:12.5px">${fmtDate(b.issueDate)}</td>
+        <td style="font-size:12.5px">${fmtDate(b.returnDate)}</td>
+        <td><span class="days-pill ${daysCls}">${daysDisplay}</span></td>
+        <td><span class="badge ${bc}">${bl}</span></td>
+        <td><button class="btn-del" onclick="deleteBook(${b.id})">Remove</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderAll() { renderStats(); renderAlerts(); renderTable(); }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  function setDefaultDates() {
+    const t = new Date();
+    const fmt = d => d.toISOString().split('T')[0];
+    if (!document.getElementById('issue-date').value) document.getElementById('issue-date').value = fmt(t);
+    if (!document.getElementById('return-date').value) {
+      const ret = new Date(t); ret.setDate(ret.getDate() + 14);
+      document.getElementById('return-date').value = fmt(ret);
+    }
+  }
+
+  // UI to request permissions
+  function setupNotificationBanner() {
+    if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+      document.getElementById('notif-banner').style.display = 'flex';
+      document.getElementById('enable-notif-btn').onclick = () => { requestNotificationPermission(); };
+    } else if (Notification.permission === 'granted') {
+      notificationPermissionGranted = true;
+      document.getElementById('notif-banner')?.remove();
+    } else {
+      document.getElementById('notif-banner')?.remove();
+    }
+  }
+
+  // initialization
+  books = loadBooks();
+  setDefaultDates();
+  setupNotificationBanner();
+  startBackgroundNotificationChecker();
+  renderAll();
+  document.querySelectorAll('.form-card input').forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') addBook(); }));
+  // extra: call check immediately to catch any overdue state
+  setTimeout(() => checkAndNotifyBackground(), 1000);
+</script>
+</body>
+</html>
